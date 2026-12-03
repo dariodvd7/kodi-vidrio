@@ -228,6 +228,13 @@ Vidrio y vincular Trakt. En Android no hacen falta `_scproxy` ni el teclado de t
   real y lo sube al homelab, a `/srv/kodi-addons/repo`. Lo sirve un nginx de solo lectura (`homelab/kodi-repo/`,
   instalado en `/opt/kodi-repo`) en el puerto 8099, solo en la IP de la red local; cualquier otra ruta da 404.
 - Para publicar: subir la versión en el `addon.xml` de la skin o el plugin y correr `repo.py --subir`.
+- Antes de armar nada, `repo.py` y `zips.py` corren `herramientas/verificar.py` y se frenan si encuentra errores: un
+  `.py` que no compila con Python 3.11, un XML mal formado, un `addon.xml` con otro id o una dependencia más nueva que
+  la que hay, un texto del plugin que falta en algún `strings.po`, o que cambió la regla de "terminado" de
+  `posiciones.py`. Con `--subir` o `--generico` además revisa que la skin o el plugin que cambiaron desde la última
+  etiqueta `vX.Y.Z` tengan un número de versión nuevo (si no, Kodi no los actualiza). Como Vidrio instala solo cada
+  versión publicada, un `service.py` roto llegaría a todos los equipos y ya no podría traer el arreglo.
+  Se puede correr a mano (`python3 herramientas/verificar.py [--publicar]`) y corre en GitHub en cada push y PR.
 - En cada Kodi, una sola vez: instalar `repository.vidrio-<versión>.zip` desde un zip (está en la carpeta compartida)
   y poner Ajustes → Sistema → Add-ons → Actualizaciones en **"Cualquier repositorio"**. Con "solo oficiales", Kodi no
   actualiza la skin ni el plugin (instalados desde un zip, origen "a mano") y para cambiarlos pide desinstalarlos,

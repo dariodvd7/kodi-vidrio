@@ -13,6 +13,7 @@ import zipfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import local  # noqa: E402
+import verificar  # noqa: E402
 
 VIDRIO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 IGNORAR = shutil.ignore_patterns('__pycache__', '*.pyc', '.DS_Store')
@@ -25,12 +26,15 @@ def version(carpeta):
 
 def main():
     generico = '--generico' in sys.argv
+    if verificar.verificar():
+        sys.exit('verificar.py encontró errores: no se armaron los zips')
     with tempfile.TemporaryDirectory() as tmp:
         for carpeta in ('plugin.video.vidrio', 'skin.vidrio'):
             copia = os.path.join(tmp, carpeta)
             shutil.copytree(os.path.join(VIDRIO, carpeta), copia, ignore=IGNORAR)
             if carpeta == 'plugin.video.vidrio':
                 print('homelab:', local.aplicar(copia, local.EJEMPLO if generico else None))
+            os.makedirs(os.path.join(VIDRIO, 'dist'), exist_ok=True)
             salida = os.path.join(VIDRIO, 'dist', f'{carpeta}-{version(carpeta)}.zip')
             with zipfile.ZipFile(salida, 'w', zipfile.ZIP_DEFLATED) as z:
                 for raiz, dirs, archivos in os.walk(copia):
