@@ -12,6 +12,8 @@ Uso:
   python3 herramientas/repo.py --generico arma dist/repo-generico/ con la IP de ejemplo (para publicar)
 
 Para publicar una versión: subir el número en el addon.xml de la skin o el plugin y correr con --subir.
+Antes de armar corre herramientas/verificar.py (con --subir o --generico, también revisa que se haya subido la versión)
+y no arma nada si encuentra errores.
 """
 import hashlib
 import os
@@ -24,6 +26,7 @@ import zipfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import local  # noqa: E402
+import verificar  # noqa: E402
 
 VIDRIO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ADDONS = ['plugin.video.vidrio', 'skin.vidrio', 'repository.vidrio']
@@ -69,6 +72,8 @@ def empaquetar(addon, tmp, salida, ip):
 
 def main():
     generico = '--generico' in sys.argv
+    if verificar.verificar(publicar=generico or '--subir' in sys.argv):
+        sys.exit('verificar.py encontró errores: no se armó el repositorio')
     ip = local.EJEMPLO if generico else local.homelab()
     salida = os.path.join(VIDRIO, 'dist', 'repo-generico' if generico else 'repo')
     shutil.rmtree(salida, ignore_errors=True)
