@@ -1,0 +1,80 @@
+# Valida los addon.xml y arma los zips de Vidrio en cada push y PR.
+# Con un tag vX.Y.Z (X.Y.Z = versión de plugin.video.vidrio) adjunta los zips al release de ese tag;
+# si el release no existe, lo crea como borrador para completar las notas y el IPA a mano.
+name: Add-on
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*.*.*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  zips:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Validar addon.xml
+        working-directory: vidrio
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            python3 herramientas/validar.py --tag "$GITHUB_REF_NAME"
+          else
+            python3 herramientas/validar.py
+          fi
+
+      - name: Armar los zips (IP de ejemplo)
+        working-directory: vidrio
+        run: |
+          mkdir -p dist
+          python3 herramientas/zips.py --generico
+          # El paquete público no debe llevar la IP real: sin local.json sale la de ejemplo.
+          unzip -p dist/plugin.video.vidrio-*.zip plugin.video.vidrio/resources/settings.xml | grep -q 'smb://192.168.1.50/'
+          cd dist && sha256sum *.zip | tee SHA256SUMS
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zips
+          path: |
+            vidrio/dist/*.zip
+            vidrio/dist/SHA256SUMS
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: zips
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: zips
+          path: dist
+
+      - name: Adjuntar los zips al release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            {
+              echo "**Cómo instalarlo:** [INSTALAR.md](https://github.com/$GH_REPO/blob/main/INSTALAR.md)"
+              echo
+              echo "_Borrador armado por GitHub Actions: completar los cambios, subir el IPA si hace falta y publicar._"
+              echo
+              echo "**SHA-256**"
+              while read -r suma archivo; do echo "- \`$archivo\`: \`$suma\`"; done < dist/SHA256SUMS
+            } > notas.md
+            gh release create "$TAG" --draft --verify-tag --title "Kodi Vidrio ${TAG#v}" --notes-file notas.md
+          fi
+          gh release upload "$TAG" dist/*.zip --clobber
