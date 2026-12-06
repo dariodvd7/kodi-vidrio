@@ -172,10 +172,14 @@ Vidrio y vincular Trakt. En Android no hacen falta `_scproxy` ni el teclado de t
 
 ## Guía de TV y DGO
 - `homelab/guia.py` (cron cada 3 h, `/etc/cron.d/kodi-guia`) arma `guia.json` al lado del catálogo con la programación
-  de open-epg.com (XMLTV públicos `argentina1` y `argentina3`, horarios en UTC; `argentina2` repite canales) y los
+  de open-epg.com (XMLTV público `argentina.xml.gz`, horarios en UTC; en diciembre de 2026 open-epg unió en ese
+  archivo los viejos `argentina1/2/3`, que ahora dan 404) y los
   logos de la lista pública de canales de DIRECTV Argentina (iptv-org/epg). Desde una hora antes hasta 36 horas
   después, canales agrupados (Aire, Noticias, Deportes, Películas y series, Infantiles, Documentales, Música,
-  Internacionales, Otros), sin entradas de apps ni canales para adultos. Rechaza XML con DOCTYPE/ENTITY.
+  Internacionales, Otros), sin entradas de apps, radios ni canales para adultos. Rechaza XML con DOCTYPE/ENTITY.
+  Si ninguna fuente trae programación sale con error y deja la guía anterior (salud.py avisa que no se actualiza).
+  Con el archivo unido los ids cambiaron ("EL TRECE.ar" pasó a "ElTrece.ar"): el id viejo va en `otros_ids` para
+  que "Mis canales" guardado en cada equipo siga andando. TNT Sports (básico) no está en el archivo nuevo.
 - Plugin: `?lista=guia&grupo=<grupo>` (canales con el programa al aire, horario, "Quedan …", lo que sigue y la barra
   de progreso por `setResumePoint`). La guía se guarda 10 min en el perfil.
 - Skin: ventana 1154 (`herramientas/guia_ventana.py` genera `Custom_1154_VidrioGuia.xml` e `Includes_Guia.xml`).

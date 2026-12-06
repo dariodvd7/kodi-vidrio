@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Arma la guía de TV que muestra la skin Vidrio (pestaña DGO en Android, Guía en el Apple TV).
 
-Programación: XMLTV públicos de open-epg.com para Argentina (argentina1 y argentina3; argentina2 repite los canales).
-Los horarios vienen en UTC. Logos: lista pública de canales de DIRECTV Argentina del proyecto iptv-org/epg.
+Programación: XMLTV público de open-epg.com para Argentina (argentina.xml.gz; hasta diciembre de 2026 eran argentina1,
+2 y 3, que open-epg unió en uno solo y ya no existen). Los horarios vienen en UTC. Logos: lista pública de canales de DIRECTV Argentina del proyecto iptv-org/epg.
 Escribe /srv/kodi-addons/vidrio/guia.json con los canales agrupados y lo que dan desde una hora antes hasta 36 horas
 después. Se corre cada 3 horas desde cron.
 Uso: guia.py [--salida RUTA]
@@ -18,20 +18,26 @@ import urllib.request
 import xml.etree.ElementTree as ET
 from datetime import datetime
 
-FUENTES = ['https://www.open-epg.com/files/argentina1.xml.gz', 'https://www.open-epg.com/files/argentina3.xml.gz']
+FUENTES = ['https://www.open-epg.com/files/argentina.xml.gz']
 LOGOS = 'https://raw.githubusercontent.com/iptv-org/epg/master/sites/directv.com.ar/directv.com.ar.channels.xml'
 SALIDA = sys.argv[sys.argv.index('--salida') + 1] if '--salida' in sys.argv else '/srv/kodi-addons/vidrio/guia.json'
 ANTES, DESPUES = 3600, 36 * 3600
 SIGLAS = {'TV', 'TN', 'C5N', 'A24', 'CNN', 'HBO', 'ESPN', 'TNT', 'AXN', 'AMC', 'TBS', 'TCM', 'MTV', 'BBC', 'DW', 'FX',
           'TYC', 'TLC', 'HD', 'E!', 'A&E', 'SBT', 'TVE', 'DHE', 'DXTV', 'LN+', 'CN23', 'KZO', 'NBA', 'VH1', 'H2', 'IP',
-          'TV5', 'RT', 'ID', 'NHK', 'DSPORTS', 'ESPN2', 'ESPN3'}
+          'TV5', 'RT', 'ID', 'NHK', 'DSPORTS', 'ESPN2', 'ESPN3', 'HGTV', 'HTV', 'VTV', 'EWTN'}
 # No son canales de TV (entradas de apps o radio) o son para adultos
 OCULTOS = {'canal de test', 'netflix', 'prime video', 'youtube', 'disney+', 'movistar eventos', 'radio nacional', 'usa',
-           'playboy', 'sextreme', 'venus', 'penthouse', 'hot', 'private'}
+           'playboy', 'sextreme', 'venus', 'penthouse', 'penthouse gold', 'hot', 'private'}
 # Primero en su fila (el resto va por orden alfabético)
 PRIMERO = ['Telefe', 'El Trece', 'America TV', 'TV Publica', 'El Nueve', 'TN', 'C5N', 'A24', 'LN+', 'La Nacion+',
            'ESPN', 'ESPN Premium', 'TNT Sports', 'TNT Sports Premium', 'TYC Sports', 'Fox Sports', 'HBO', 'TNT',
            'Warner Channel', 'Star Channel']
+
+# Nombres que el archivo unido de open-epg trae pegados o abreviados
+RENOMBRAR = {'TVPublica': 'TV Publica', 'AandE': 'A&E', 'DiscoveryHomeAndHealth': 'Discovery Home & Health',
+             'FilmAndArts': 'Film & Arts', 'NickJr': 'Nick Jr', 'PakaPaka': 'Paka Paka', 'America': 'America TV',
+             'Investigation Discovery': 'ID - Investigation Discovery', 'Cnn en Español': 'CNN en Español',
+             'Bbc World News': 'BBC World News', 'Dw Español': 'DW Español'}
 
 # Grupo de cada canal por palabras del nombre (el primero que coincide)
 GRUPOS = [
@@ -77,7 +83,7 @@ def unir_duplicados(canales):
         queda['dgo'] = any(c.get('dgo') for c in mismos) if any('dgo' in c for c in mismos) else None
         if queda['dgo'] is None:
             del queda['dgo']
-        queda['otros_ids'] = [c['id'] for c in mismos if c is not queda]
+        queda['otros_ids'] = [i for c in mismos for i in ([] if c is queda else [c['id']]) + c.get('otros_ids', [])]
         print(f"uno {' + '.join(c['nombre'] for c in mismos)} -> {queda['nombre']}")
         salida.append(queda)
     return salida
@@ -107,8 +113,10 @@ def lindo(nombre):
     """'EL TRECE.ar' -> 'El Trece', respetando siglas."""
     n = re.sub(r'\.ar$', '', nombre).strip()
     n = n.replace("ESPAÍ'OL", 'ESPAÑOL').replace('ESPAÍ&apos;OL', 'ESPAÑOL')
-    if n.upper() != n:
-        return n
+    if n in RENOMBRAR:
+        return RENOMBRAR[n]
+    if n.upper() != n:  # ya viene en mayúsculas y minúsculas ("Espn Premium"): solo las siglas
+        return ' '.join(p.upper() if p.upper() in SIGLAS and p != 'TyC' else p for p in n.split())
     palabras = []
     for p in n.split():
         palabras.append(p if p.upper() in SIGLAS or any(c.isdigit() for c in p) and len(p) <= 4 else p.capitalize())
@@ -171,9 +179,14 @@ def main():
             if cid in canales or not cid:
                 continue
             nombre = lindo(ch.findtext('display-name') or cid)
-            if nombre.lower() in OCULTOS:
+            if nombre.lower() in OCULTOS or nombre.lower().startswith('radio '):
                 continue
             canales[cid] = {'id': cid, 'nombre': nombre, 'programas': []}
+            # Antes de diciembre de 2026 el id era el nombre en mayúsculas ("EL TRECE.ar"); hoy viene pegado
+            # ("ElTrece.ar"). El viejo va en "otros_ids" para que "Mis canales" guardado en cada equipo siga andando.
+            viejo = re.sub(r'\.AR$', '.ar', (ch.findtext('display-name') or '').strip().upper())
+            if viejo and viejo != cid:
+                canales[cid]['otros_ids'] = [viejo]
         for p in raiz.findall('programme'):
             c = canales.get(p.get('channel'))
             if not c or (p.get('channel'), p.get('start')) in vistos:
@@ -212,6 +225,9 @@ def main():
             c['dgo'] = clave_dgo(EQUIVALENTES_DGO.get(c['nombre'], c['nombre'])) in dgo
         salida.append(c)
     salida = unir_duplicados(salida)
+    if not salida:
+        # Mejor dejar la guía anterior (salud.py avisa que no se actualiza) que publicar una vacía
+        sys.exit('error: ninguna fuente trajo programación; no toco ' + SALIDA)
     primero = {n.lower(): i for i, n in enumerate(PRIMERO)}
     salida.sort(key=lambda c: (ORDEN_GRUPOS.index(c['grupo']), primero.get(c['nombre'].lower(), len(primero)),
                                c['nombre'].lower()))
