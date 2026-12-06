@@ -241,6 +241,24 @@ Vidrio y vincular Trakt. En Android no hacen falta `_scproxy` ni el teclado de t
 - Kodi avisa en el log que el repositorio usa HTTP sin cifrar: es la red de casa; los zips se verifican con su sha256.
 - Probado en el TCL: plugin 1.4.1 → 1.4.2 y repositorio 1.0.0 → 1.0.1 desde el homelab.
 
+## Publicar una versión en GitHub (Releases)
+
+El workflow `.github/workflows/addon.yml` corre `herramientas/validar.py` (addon.xml válidos, id y versión X.Y.Z,
+los `.py` del plugin compilan, la skin no pide un plugin más nuevo que el del repositorio) y arma los zips con
+`herramientas/zips.py --generico` (IP de ejemplo) en cada push a `main` y en cada PR. Los zips quedan como artefacto
+de la corrida ("zips").
+
+1. Subir `version=` en `plugin.video.vidrio/addon.xml` (y en `skin.vidrio/addon.xml` si cambió la skin), commit y
+   merge a `main`.
+2. Crear el tag con la versión del plugin y subirlo: `git tag v1.20.0 && git push origin v1.20.0`.
+   Si el tag no coincide con la versión del plugin, el workflow falla y no publica nada.
+3. El workflow crea el release `v1.20.0` como **borrador** con los dos zips y sus SHA-256. Si el release ya existía
+   (creado a mano antes del tag), solo le adjunta o reemplaza los zips.
+4. En GitHub → Releases: completar los cambios, subir el IPA si hay uno nuevo (`fork/armar_ipa.py --generico`, sigue
+   siendo a mano porque necesita el IPA oficial de Kodi) y publicar.
+
+El repositorio de casa (`repo.py --subir`) sigue aparte: el workflow no toca el homelab.
+
 ## Mis canales (plugin 1.5.0, skin 1.4.0)
 
 - Primera fila de la guía (control 5610). La arma el plugin con `?lista=guia&grupo=Mis canales` a partir de
