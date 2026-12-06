@@ -27,7 +27,7 @@ SIGLAS = {'TV', 'TN', 'C5N', 'A24', 'CNN', 'HBO', 'ESPN', 'TNT', 'AXN', 'AMC', '
           'TV5', 'RT', 'ID', 'NHK', 'DSPORTS', 'ESPN2', 'ESPN3', 'HGTV', 'HTV', 'VTV', 'EWTN'}
 # No son canales de TV (entradas de apps o radio) o son para adultos
 OCULTOS = {'canal de test', 'netflix', 'prime video', 'youtube', 'disney+', 'movistar eventos', 'radio nacional', 'usa',
-           'playboy', 'sextreme', 'venus', 'penthouse', 'hot', 'private'}
+           'playboy', 'sextreme', 'venus', 'penthouse', 'penthouse gold', 'hot', 'private'}
 # Primero en su fila (el resto va por orden alfabético)
 PRIMERO = ['Telefe', 'El Trece', 'America TV', 'TV Publica', 'El Nueve', 'TN', 'C5N', 'A24', 'LN+', 'La Nacion+',
            'ESPN', 'ESPN Premium', 'TNT Sports', 'TNT Sports Premium', 'TYC Sports', 'Fox Sports', 'HBO', 'TNT',
