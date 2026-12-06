@@ -24,7 +24,7 @@ SALIDA = sys.argv[sys.argv.index('--salida') + 1] if '--salida' in sys.argv else
 ANTES, DESPUES = 3600, 36 * 3600
 SIGLAS = {'TV', 'TN', 'C5N', 'A24', 'CNN', 'HBO', 'ESPN', 'TNT', 'AXN', 'AMC', 'TBS', 'TCM', 'MTV', 'BBC', 'DW', 'FX',
           'TYC', 'TLC', 'HD', 'E!', 'A&E', 'SBT', 'TVE', 'DHE', 'DXTV', 'LN+', 'CN23', 'KZO', 'NBA', 'VH1', 'H2', 'IP',
-          'TV5', 'RT', 'ID', 'NHK', 'DSPORTS', 'ESPN2', 'ESPN3'}
+          'TV5', 'RT', 'ID', 'NHK', 'DSPORTS', 'ESPN2', 'ESPN3', 'HGTV', 'HTV', 'VTV', 'EWTN'}
 # No son canales de TV (entradas de apps o radio) o son para adultos
 OCULTOS = {'canal de test', 'netflix', 'prime video', 'youtube', 'disney+', 'movistar eventos', 'radio nacional', 'usa',
            'playboy', 'sextreme', 'venus', 'penthouse', 'hot', 'private'}
@@ -179,12 +179,12 @@ def main():
             if cid in canales or not cid:
                 continue
             nombre = lindo(ch.findtext('display-name') or cid)
-            if nombre.lower() in OCULTOS:
+            if nombre.lower() in OCULTOS or nombre.lower().startswith('radio '):
                 continue
             canales[cid] = {'id': cid, 'nombre': nombre, 'programas': []}
             # Antes de diciembre de 2026 el id era el nombre en mayúsculas ("EL TRECE.ar"); hoy viene pegado
             # ("ElTrece.ar"). El viejo va en "otros_ids" para que "Mis canales" guardado en cada equipo siga andando.
-            viejo = (ch.findtext('display-name') or '').strip().upper()
+            viejo = re.sub(r'\.AR$', '.ar', (ch.findtext('display-name') or '').strip().upper())
             if viejo and viejo != cid:
                 canales[cid]['otros_ids'] = [viejo]
         for p in raiz.findall('programme'):
