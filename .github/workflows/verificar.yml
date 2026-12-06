@@ -1,0 +1,20 @@
+# Revisa la skin, el plugin y el repositorio (vidrio/herramientas/verificar.py) en cada push y PR.
+name: Verificar Vidrio
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: verificar.py
+        run: python3 vidrio/herramientas/verificar.py
