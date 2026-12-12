@@ -296,6 +296,14 @@ def mejor(nombre, anio, resultados, exigente=False):
     return elegido if puntos_max >= 0.5 else None
 
 
+COLECCION = re.compile(r'^\s*(colecci[oó]n|collection)\s*(de\s+)?|\s*[-–:]?\s*\(?(colecci[oó]n|collection)\)?\s*$', re.I)
+
+
+def nombre_saga(texto):
+    """'Harry Potter - Colección' -> 'Harry Potter'."""
+    return COLECCION.sub('', (texto or '').strip()).strip() or (texto or '').strip()
+
+
 def datos_tmdb(d, tipo):
     """Ficha de TMDb -> campos del catálogo."""
     original = d.get('original_title') or d.get('original_name') or ''
@@ -326,6 +334,14 @@ def datos_tmdb(d, tipo):
         salida['poster'] = IMAGEN + 'w500' + d['poster_path']
     if d.get('backdrop_path'):
         salida['fanart'] = IMAGEN + 'w1280' + d['backdrop_path']
+    coleccion = d.get('belongs_to_collection') or {}
+    if tipo == 'movie' and coleccion.get('id'):  # saga: Harry Potter, Volver al futuro...
+        saga = {'id': str(coleccion['id']), 'nombre': nombre_saga(coleccion.get('name'))}
+        if coleccion.get('poster_path'):
+            saga['poster'] = IMAGEN + 'w500' + coleccion['poster_path']
+        if coleccion.get('backdrop_path'):
+            saga['fanart'] = IMAGEN + 'w1280' + coleccion['backdrop_path']
+        salida['saga'] = saga
     return {k: v for k, v in salida.items() if v not in (None, '', [], {})}
 
 

@@ -11,8 +11,13 @@ Kodi 21 de la Mac).
 - **Control**: ▲▼ entre filas y hasta la barra; ◀▶ entre pestañas. Atrás en una fila sube a la barra; Atrás en la
   barra cierra Kodi. El vidrio es simulado
   (Kodi no tiene desenfoque en tiempo real): panel traslúcido con brillo y filete claro.
-- **Filas**: Agregadas recientemente, Películas, Series, Acción, Comedia, Drama, Suspenso, Ciencia ficción. Tarjetas
+- **Filas**: Agregadas recientemente, Películas, Series, Acción, Comedia, Drama, Suspenso, Ciencia ficción y Sagas. Tarjetas
   apaisadas con esquinas redondeadas; la enfocada crece y muestra el título.
+- **Sagas** (última fila, `?lista=sagas`): una tarjeta por colección de TMDb con dos o más películas en el catálogo
+  (Harry Potter, Volver al futuro...), con el nombre en español sin "Colección", cantidad de películas y años. Abre la
+  grilla 1151 con `Vidrio.GrillaQ=saga=<id>`: las películas en orden de estreno, sin píldoras de orden. La saga sale de
+  Radarr (`collection`) con nombre, sinopsis e imágenes de Seerr en el catálogo del homelab, y de
+  `belongs_to_collection` de TMDb en el catálogo de carpetas.
 - **Ficha** (`DialogVideoInfo.xml` propia): tapa el inicio, fanart difuminado, título, datos, lema y sinopsis en
   español, panel de vidrio con título original, género, duración, clasificación y estudio, y botones de vidrio
   Reproducir / Reanudar / Ver tráiler. Las películas y episodios se reproducen a través del add-on
@@ -51,7 +56,7 @@ Kodi 21 de la Mac).
 | Carpeta | Qué es |
 |---|---|
 | `skin.vidrio/` | La skin: copia de Estuary 21 (GPL-2 / CC BY-SA 4.0) con `Home.xml` nuevo, `Includes_Vidrio.xml` y texturas en `media/vidrio/`. El resto de las ventanas (ficha, reproductor, ajustes) son las de Estuary. Pide `xbmc.gui` 5.17.0: sirve para Kodi 21 y 22. |
-| `plugin.video.vidrio/` | Add-on: listados con datos completos (`?lista=peliculas|series|recientes|generos`, `?genero=`, `?serie=`, `?buscar=1`) y servicio (tráiler de fondo y subtítulos). |
+| `plugin.video.vidrio/` | Add-on: listados con datos completos (`?lista=peliculas|series|recientes|generos|sagas`, `?genero=`, `?saga=`, `?serie=`, `?buscar=1`) y servicio (tráiler de fondo y subtítulos). |
 | `homelab/catalogo.py` | Arma `/srv/kodi-addons/vidrio/catalogo.json` (Samba `KodiAddons`) con textos en español de Jellyfin (es-419), tráileres de Radarr y Jellyfin, y duración de Radarr/Sonarr. Instalado en `/opt/kodi-artwork/`, corre a diario a las 04:15 después de `caratulas.py`. |
 | `herramientas/` | `texturas.py` (genera las texturas), `includes.py` (genera `Includes_Vidrio.xml`; no editar ese archivo a mano), Home original de Estuary. |
 | `dist/` | Zips e IPA armados (fuera de git; `herramientas/zips.py`, `fork/armar_ipa.py`; publicados en Releases). |

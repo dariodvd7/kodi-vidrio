@@ -7,6 +7,7 @@ Radarr/Sonarr, con Jellyfin de respaldo. Escribe /srv/kodi-addons/vidrio/catalog
 Título: el original si la película o serie es de habla inglesa o española; si no, el título en español (queda también
 en 'titulo_es' para buscar). Sinopsis: en español; si Jellyfin la tiene en inglés o vacía, se pide en español a Seerr
 (TMDb, es-MX y después es-ES) y, si TMDb no la tiene, se toma de sinopsis_es.json (traducciones propias).
+Sagas: la colección de TMDb de cada película (Radarr), con el nombre en español de Seerr.
 Uso: sudo catalogo.py [--salida RUTA]
 """
 import json, os, re, shutil, sqlite3, sys, tempfile, time, urllib.request
@@ -153,14 +154,12 @@ def sinopsis_seerr(tipo, tmdb):
 
 def datos_seerr(tipo, tmdb):
     """{'titulo', 'sinopsis'} en español de TMDb a través de Seerr ('movie' o 'tv'); {} si no hay."""
-    if not tmdb:
-        return {}
     if 'clave' not in _seerr:
         try:
             _seerr['clave'] = json.load(open(SEERR))['main']['apiKey']
         except (OSError, ValueError, KeyError):
             _seerr['clave'] = None
-    if not _seerr['clave']:
+    if not _seerr['clave'] or not tmdb:
         return {}
     if (tipo, tmdb) in _seerr:
         return _seerr[(tipo, tmdb)]
@@ -180,6 +179,37 @@ def datos_seerr(tipo, tmdb):
             break
     _seerr[(tipo, tmdb)] = datos
     return datos
+
+
+COLECCION = re.compile(r'^\s*(colecci[oó]n|collection)\s*(de\s+)?|\s*[-–:]?\s*\(?(colecci[oó]n|collection)\)?\s*$', re.I)
+
+
+def nombre_saga(texto):
+    """'Harry Potter - Colección' -> 'Harry Potter'."""
+    return COLECCION.sub('', (texto or '').strip()).strip() or (texto or '').strip()
+
+
+def datos_saga(tmdb):
+    """{'nombre', 'sinopsis', 'poster', 'fanart'} en español de una colección de TMDb a través de Seerr; {} si no hay."""
+    if 'clave' not in _seerr:
+        datos_seerr('movie', None)
+    if not _seerr.get('clave') or not tmdb:
+        return {}
+    req = urllib.request.Request(f'http://127.0.0.1:5055/api/v1/collection/{tmdb}?language=es-MX',
+                                 headers={'X-Api-Key': _seerr['clave']})
+    try:
+        r = json.load(urllib.request.urlopen(req, timeout=30))
+    except Exception as e:
+        print(f'aviso: Seerr no respondió para la colección {tmdb} ({e})', file=sys.stderr)
+        return {}
+    datos = {'nombre': nombre_saga(r.get('name')), 'sinopsis': (r.get('overview') or '').strip()}
+    if en_ingles(datos['sinopsis']):
+        datos['sinopsis'] = ''
+    if r.get('posterPath'):
+        datos['poster'] = 'https://image.tmdb.org/t/p/w500' + r['posterPath']
+    if r.get('backdropPath'):
+        datos['fanart'] = 'https://image.tmdb.org/t/p/w1280' + r['backdropPath']
+    return {k: v for k, v in datos.items() if v}
 
 
 def corregir(x, tipo, idioma, original, correcciones):
@@ -263,6 +293,9 @@ def main():
                         trailer=r.get('youTubeTrailerId') or trailer_jf(f['Data']),
                         minutos=base['minutos'] or r.get('runtime') or 0,
                         agregada=int(os.path.getmtime(dir_local)))
+            coleccion = r.get('collection') or {}
+            if coleccion.get('tmdbId'):  # saga (colección de TMDb): Harry Potter, Volver al futuro...
+                base['saga'] = {'id': str(coleccion['tmdbId']), 'nombre': nombre_saga(coleccion.get('title'))}
             peliculas.append(base)
         elif tipo == 'Series':
             nombre = carpeta(f['Path'], 1)
@@ -298,6 +331,18 @@ def main():
         original = s['original'] or (so.get('title') if idioma == 'English' else '')
         corregir(s, 'tv', idioma, original, correcciones)
 
+    # Sagas con dos o más películas en el catálogo: nombre, sinopsis e imágenes en español de TMDb (Seerr)
+    por_saga = {}
+    for p in peliculas:
+        if p.get('saga'):
+            por_saga.setdefault(p['saga']['id'], []).append(p)
+    for sid, pelis in por_saga.items():
+        if len(pelis) < 2:
+            continue
+        es = datos_saga(sid)
+        for p in pelis:
+            p['saga'].update(es)
+
     for sid, s in series.items():
         eps = sorted(episodios.get(sid, []), key=lambda e: (e['temporada'], e['episodio']))
         if any(GENERICO.match(e['titulo'].strip()) for e in eps):
@@ -323,7 +368,8 @@ def main():
     os.chmod(parcial, 0o644)
     os.replace(parcial, SALIDA)
     neps = sum(len(t['episodios']) for s in series.values() for t in s['temporadas'])
-    print(f'catálogo: {len(peliculas)} películas ({sum(1 for p in peliculas if p["trailer"])} con tráiler), '
+    print(f'catálogo: {len(peliculas)} películas ({sum(1 for p in peliculas if p["trailer"])} con tráiler, '
+          f'{sum(1 for v in por_saga.values() if len(v) > 1)} sagas), '
           f'{len(series)} series ({sum(1 for s in series.values() if s["trailer"])} con tráiler), {neps} episodios')
 
 
