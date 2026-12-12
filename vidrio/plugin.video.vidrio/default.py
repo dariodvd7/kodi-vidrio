@@ -163,7 +163,7 @@ def sagas(pelis):
         for p in ps:  # datos de la saga: los más completos que traiga alguna de sus películas
             saga.update({k: v for k, v in p['saga'].items() if v and not saga.get(k)})
         salida.append((saga, ps))
-    salida.sort(key=lambda x: normalizar(x[0].get('nombre', '')))
+    salida.sort(key=lambda x: normalizar(x[0].get('nombre', '')).lstrip('¿¡"\'([ '))  # "¿Y dónde está...?" va en la Y
     return salida
 
 
