@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
 	Vidrio: pantalla de Películas / Series al estilo de la app TV del Apple TV.
-	Window(home).Property(Vidrio.GrillaQ) = lista=peliculas | lista=series | lista=trakt | genero=<codificado> (parámetros del add-on).
+	Window(home).Property(Vidrio.GrillaQ) = lista=peliculas | lista=series | lista=trakt | genero=<codificado> | saga=<id> (parámetros del add-on).
+	Con saga=<id> las películas van en orden de estreno y no hay píldoras de orden.
 	Window(home).Property(Vidrio.GrillaTitulo) = título de la sección.
 	Window(home).Property(Vidrio.GrillaOrden) = '' (A-Z) | reciente | anio | puntaje (píldoras de orden).
 	Arriba el título enfocado (fanart difuminado, datos, sinopsis); abajo la grilla de pósters de vidrio.
@@ -75,6 +76,7 @@
 			<orientation>horizontal</orientation>
 			<itemgap>14</itemgap>
 			<ondown>5301</ondown>
+			<visible>!String.StartsWith(Window(home).Property(Vidrio.GrillaQ),saga=)</visible>
 			<include content="VidrioOrden"><param name="id" value="5311"/><param name="label" value="A-Z"/><param name="orden" value=""/></include>
 			<include content="VidrioOrden"><param name="id" value="5312"/><param name="label" value="Recientes"/><param name="orden" value="reciente"/></include>
 			<include content="VidrioOrden"><param name="id" value="5313"/><param name="label" value="Año"/><param name="orden" value="anio"/></include>

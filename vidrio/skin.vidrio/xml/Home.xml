@@ -187,7 +187,8 @@
 			<include content="VidrioFila"><param name="id" value="5105"/><param name="titulo" value="Comedia"/><param name="ruta" value="plugin://plugin.video.vidrio/?genero=Comedia"/><param name="arriba" value="5104"/><param name="abajo" value="5106"/></include>
 			<include content="VidrioFila"><param name="id" value="5106"/><param name="titulo" value="Drama"/><param name="ruta" value="plugin://plugin.video.vidrio/?genero=Drama"/><param name="arriba" value="5105"/><param name="abajo" value="5107"/></include>
 			<include content="VidrioFila"><param name="id" value="5107"/><param name="titulo" value="Suspenso"/><param name="ruta" value="plugin://plugin.video.vidrio/?genero=Suspenso"/><param name="arriba" value="5106"/><param name="abajo" value="5108"/></include>
-			<include content="VidrioFila"><param name="id" value="5108"/><param name="titulo" value="Ciencia ficción"/><param name="ruta" value="plugin://plugin.video.vidrio/?genero=Ciencia ficción"/><param name="arriba" value="5107"/><param name="abajo" value="5108"/></include>
+			<include content="VidrioFila"><param name="id" value="5108"/><param name="titulo" value="Ciencia ficción"/><param name="ruta" value="plugin://plugin.video.vidrio/?genero=Ciencia ficción"/><param name="arriba" value="5107"/><param name="abajo" value="5109"/></include>
+			<include content="VidrioFila"><param name="id" value="5109"/><param name="titulo" value="Sagas"/><param name="ruta" value="plugin://plugin.video.vidrio/?lista=sagas"/><param name="arriba" value="5108"/><param name="abajo" value="5109"/></include>
 		</control>
 	</controls>
 </window>

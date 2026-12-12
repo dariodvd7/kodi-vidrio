@@ -1,6 +1,6 @@
 """Genera xml/Includes_Vidrio.xml (variables repetidas por fila)."""
 import sys
-FILAS = range(5100, 5109)  # 5100 = Continuar viendo (Trakt)
+FILAS = range(5100, 5110)  # 5100 = Continuar viendo (Trakt), 5109 = Sagas
 EN_VIVO = {'VidrioFanart': '$INFO[Container(5120).ListItem.Art(fanart)]',
            'VidrioTitulo': '$INFO[Container(5120).ListItem.Label]',
            'VidrioMeta': '$INFO[Container(5120).ListItem.Property(vidrio.meta)]',
@@ -47,7 +47,8 @@ def cond_var(nombre, casos, defecto=''):
     return '\n'.join(out)
 
 accion = cond_var('VidrioAccion', [('String.IsEqual({c}ListItem.Property(vidrio.continuar),1)', 'Continuar'),
-                                      ('String.IsEqual({c}ListItem.Property(vidrio.tipo),serie)', 'Episodios')], 'Ver')
+                                      ('String.IsEqual({c}ListItem.Property(vidrio.tipo),serie)', 'Episodios'),
+                                      ('String.IsEqual({c}ListItem.Property(vidrio.tipo),saga)', 'Películas')], 'Ver')
 hint = ('\t<variable name="VidrioTrailerHint">\n'
         '\t\t<value condition="!String.IsEmpty(Window(home).Property(Vidrio.Preview)) + Player.HasVideo">Reproduciendo el tráiler</value>\n'
         + '\n'.join(f'\t\t<value condition="Control.HasFocus({i}) + !String.IsEmpty(Container({i}).ListItem.Property(vidrio.trailer)) + !Player.HasVideo">El tráiler empieza en unos segundos</value>' for i in FILAS)
@@ -456,7 +457,10 @@ xml = f'''<?xml version="1.0" encoding="UTF-8"?>
 					<onclick condition="String.IsEqual(ListItem.Property(vidrio.tipo),serie)">SetProperty(Vidrio.SerieQ,$INFO[ListItem.Property(vidrio.carpeta_q)],home)</onclick>
 					<onclick condition="String.IsEqual(ListItem.Property(vidrio.tipo),serie)">ActivateWindow(1150)</onclick>
 					<onclick condition="String.IsEqual(ListItem.Property(vidrio.continuar),1)">PlayMedia($ESCINFO[ListItem.FileNameAndPath])</onclick>
-					<onclick condition="!String.IsEqual(ListItem.Property(vidrio.tipo),serie) + !String.IsEqual(ListItem.Property(vidrio.continuar),1)">Action(Info)</onclick>
+					<onclick condition="String.IsEqual(ListItem.Property(vidrio.tipo),saga)">SetProperty(Vidrio.GrillaQ,saga=$INFO[ListItem.Property(vidrio.saga)],home)</onclick>
+					<onclick condition="String.IsEqual(ListItem.Property(vidrio.tipo),saga)">SetProperty(Vidrio.GrillaTitulo,$INFO[ListItem.Label],home)</onclick>
+					<onclick condition="String.IsEqual(ListItem.Property(vidrio.tipo),saga)">ActivateWindow(1151)</onclick>
+					<onclick condition="!String.IsEqual(ListItem.Property(vidrio.tipo),serie) + !String.IsEqual(ListItem.Property(vidrio.tipo),saga) + !String.IsEqual(ListItem.Property(vidrio.continuar),1)">Action(Info)</onclick>
 					<itemlayout width="410" height="300">
 						<control type="image">
 							<left>20</left><top>22</top><width>370</width><height>208</height>

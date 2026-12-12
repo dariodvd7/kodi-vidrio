@@ -2,7 +2,7 @@
 """Listados de Vidrio: películas, series, temporadas y episodios con datos completos.
 
 Rutas (plugin://plugin.video.vidrio/?...):
-  lista=peliculas|series|recientes|generos   genero=<nombre>[&tipo=peliculas|series]
+  lista=peliculas|series|recientes|generos|sagas   genero=<nombre>[&tipo=peliculas|series]   saga=<id>
   serie=<carpeta>[&temporada=<n>]            buscar=1 (pide texto)   refrescar=1
   limite=<n> recorta cualquier lista (para filas del inicio).
 """
@@ -145,6 +145,47 @@ def item_episodio(s, e):
                                                          duracion(e.get('minutos')), e.get('estreno', '')) if x))
     li.setProperty('IsPlayable', 'true')
     return url(reproducir=e['archivo']), li, False
+
+
+def sagas(pelis):
+    """Sagas (colecciones de TMDb) con dos o más películas en el catálogo: [(saga, películas en orden de estreno)],
+    por nombre."""
+    grupos = {}
+    for p in pelis:
+        if (p.get('saga') or {}).get('id'):
+            grupos.setdefault(str(p['saga']['id']), []).append(p)
+    salida = []
+    for ps in grupos.values():
+        if len(ps) < 2:
+            continue
+        ps.sort(key=lambda p: (int(p.get('anio') or 9999), normalizar(p['titulo'])))
+        saga = {}
+        for p in ps:  # datos de la saga: los más completos que traiga alguna de sus películas
+            saga.update({k: v for k, v in p['saga'].items() if v and not saga.get(k)})
+        salida.append((saga, ps))
+    salida.sort(key=lambda x: normalizar(x[0].get('nombre', '')).lstrip('¿¡"\'([ '))  # "¿Y dónde está...?" va en la Y
+    return salida
+
+
+def item_saga(saga, ps):
+    nombre = saga.get('nombre') or ps[0]['titulo']
+    li = xbmcgui.ListItem(nombre, offscreen=True)
+    tag = li.getVideoInfoTag()
+    tag.setMediaType('set')
+    tag.setTitle(nombre)
+    titulos = '\n'.join(f"{i}. {p['titulo']}" + (f" ({p['anio']})" if p.get('anio') else '') for i, p in enumerate(ps, 1))
+    tag.setPlot(f"{saga['sinopsis']}\n\n{titulos}" if saga.get('sinopsis') else titulos)
+    primera = arte(ps[0], ps[0]['dir'])
+    poster, fanart = saga.get('poster') or primera['poster'], saga.get('fanart') or primera['fanart']
+    li.setArt({'poster': poster, 'fanart': fanart, 'thumb': fanart, 'landscape': fanart, 'icon': poster})
+    anios = sorted(int(p['anio']) for p in ps if p.get('anio'))
+    periodo = (f'{anios[0]}–{anios[-1]}' if anios[0] != anios[-1] else str(anios[0])) if anios else ''
+    li.setProperty('vidrio.tipo', 'saga')
+    li.setProperty('vidrio.etiqueta', 'SAGA')
+    li.setProperty('vidrio.meta', ' · '.join(x for x in (f'{len(ps)} películas', periodo) if x))
+    li.setProperty('vidrio.saga', str(saga['id']))
+    li.setProperty('vidrio.trailer', '')
+    return url(saga=saga['id']), li, True
 
 
 def mismo(ids_trakt, ids_catalogo):
@@ -384,6 +425,7 @@ def raiz():
                 ('Series', url(lista='series'), 'DefaultTVShows.png'),
                 ('Agregadas recientemente', url(lista='recientes'), 'DefaultRecentlyAddedMovies.png'),
                 ('Géneros', url(lista='generos'), 'DefaultGenre.png'),
+                ('Sagas', url(lista='sagas'), 'DefaultSets.png'),
                 ('Buscar', url(buscar=1), 'DefaultAddonsSearch.png')]
     items = []
     for nombre, u, icono in entradas:
@@ -533,6 +575,11 @@ def main():
     if lista == 'recientes':
         todo = [(p['agregada'], item_pelicula(p)) for p in pelis] + [(s['agregada'], item_serie(s)) for s in series]
         return terminar([i for _, i in sorted(todo, key=lambda x: -x[0])], 'movies', orden=False)
+    if lista == 'sagas':  # fila "Sagas" del inicio: una tarjeta por saga
+        return terminar([item_saga(saga, ps) for saga, ps in sagas(pelis)], 'sets', orden=False)
+    if 'saga' in P:  # las películas de una saga, en orden de estreno (sin importar ?orden=)
+        ps = next((ps for saga, ps in sagas(cat.get('peliculas', [])) if str(saga['id']) == P['saga']), [])
+        return terminar([item_pelicula(p) for p in ps], 'movies', orden=False)
     if lista == 'envivo':  # fila "Deportes en vivo" del inicio
         from resources.lib import envivo
         return terminar([(url(canal=cid), li, False) for cid, li in envivo.items()], 'videos', orden=False)
